@@ -1,0 +1,465 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Tic Tac Toe — Neon</title>
+<style>
+  :root{
+    --bg:#090519;
+    --panel:#0f0b1a;
+    --neon-o: rgba(85, 220, 255, 1);
+    --neon-x: rgba(255,200,160,1);
+    --muted: rgba(255,255,255,0.25);
+  }
+  html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;}
+  body{
+    background: radial-gradient(1200px 600px at 20% 20%, #1d1640 0%, transparent 15%),
+                radial-gradient(900px 500px at 85% 80%, #2e0e3f 0%, transparent 18%),
+                var(--bg);
+    color:white;
+    display:flex;align-items:center;justify-content:center;
+    padding:18px;
+  }
+
+  /* Container */
+  .app{
+    width:100%;
+    max-width:420px;
+    min-height:600px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:16px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.02);
+    padding:18px;
+    position:relative;
+    overflow:hidden;
+    border: 1px solid rgba(255,255,255,0.03);
+  }
+
+  /* Header area with VS */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:18px;
+    margin-bottom:12px;
+    padding-top:8px;
+  }
+  .player-chip{
+    display:flex;flex-direction:column;align-items:center;font-size:12px;
+    gap:6px;
+    text-align:center;
+  }
+  .symbol{
+    width:44px;height:44px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+    font-weight:700;
+    box-shadow: 0 0 20px rgba(0,0,0,0.4);
+  }
+  .symbol.o{ border:4px solid rgba(85,220,255,0.12); color:var(--neon-o); }
+  .symbol.x{ border:4px solid rgba(255,200,160,0.12); color:var(--neon-x); }
+
+  .vs{
+    font-size:18px;color:var(--muted);font-weight:700;
+  }
+
+  /* Game board */
+  .board-wrap{
+    width:100%;
+    aspect-ratio:1/1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-top:6px;
+  }
+  .board{
+    width:92%;
+    max-width:360px;
+    height:92%;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;
+    display:grid;
+    grid-template-columns: repeat(3,1fr);
+    grid-template-rows: repeat(3,1fr);
+    gap:10px;
+    padding:14px;
+    box-sizing:border-box;
+    position:relative;
+    border: 2px solid rgba(255,255,255,0.03);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.6), inset 0 0 60px rgba(100,80,200,0.02);
+  }
+
+  .cell{
+    background: rgba(255,255,255,0.02);
+    border-radius:10px;
+    display:flex;align-items:center;justify-content:center;
+    font-size:44px;
+    position:relative;
+    -webkit-user-select:none;user-select:none;
+    touch-action: manipulation;
+    transition: transform 120ms ease, box-shadow 120ms;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.35);
+  }
+  .cell:active{ transform: scale(0.98); }
+  .cell .mark{ pointer-events:none; display:flex;align-items:center;justify-content:center; width:100%; height:100%; }
+
+  /* O style neon */
+  .mark.o svg circle{
+    stroke: var(--neon-o);
+    stroke-width:10;
+    fill:none;
+    filter: drop-shadow(0 0 12px rgba(85,220,255,0.45));
+    opacity:0.98;
+  }
+  /* X style neon */
+  .mark.x svg line{
+    stroke: var(--neon-x);
+    stroke-width:12;
+    stroke-linecap:round;
+    filter: drop-shadow(0 0 12px rgba(255,200,160,0.45));
+    opacity:0.98;
+  }
+
+  /* bottom indicator / history look */
+  .footer{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    margin-top:14px;
+    gap:12px;
+  }
+  .btn{
+    background:transparent;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);
+    color:var(--muted);font-weight:700;
+    cursor:pointer;
+    backdrop-filter: blur(4px);
+  }
+  .btn.primary{
+    background: linear-gradient(90deg, rgba(85,220,255,0.06), rgba(255,200,160,0.04));
+    color:white;border:1px solid rgba(255,255,255,0.08);
+  }
+
+  /* overlay start screen */
+  .overlay{
+    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg, rgba(2,2,10,0.6), rgba(4,2,14,0.6));
+    z-index:30;
+    transition: opacity 320ms ease, transform 320ms;
+  }
+  .overlay.hidden{ opacity:0; pointer-events:none; transform: scale(0.96); }
+
+  .start-card{
+    width:84%;
+    max-width:320px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:14px;padding:22px;text-align:center;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.6);
+    border:1px solid rgba(255,255,255,0.03);
+  }
+  .start-title{ font-size:22px;margin-bottom:10px;color:var(--neon-o); font-weight:800; letter-spacing:0.2px; }
+  .start-sub{ color:var(--muted); font-size:13px; margin-bottom:16px; }
+  .big-start{
+    display:inline-block;padding:10px 18px;border-radius:10px;font-weight:800;
+    border:2px solid rgba(255,255,255,0.06);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+    cursor:pointer;background:linear-gradient(90deg, rgba(85,220,255,0.08), rgba(255,200,160,0.06));
+    color:white;
+    font-size:16px;
+  }
+
+  /* winning line svg */
+  .win-line{
+    position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:20;
+  }
+  .line-path{
+    stroke-width:8;stroke-linecap:round;stroke:rgba(170,230,255,0.95);
+    filter: drop-shadow(0 0 18px rgba(170,230,255,0.55));
+    stroke-dasharray:1000;stroke-dashoffset:1000;
+    animation: drawLine 480ms ease forwards;
+  }
+  @keyframes drawLine{
+    to{ stroke-dashoffset:0; }
+  }
+
+  /* responsive tweaks */
+  @media (max-width:420px){
+    .cell{ font-size:40px; }
+    .symbol{ width:40px;height:40px; }
+  }
+
+  /* tiny text */
+  .status{
+    text-align:center;color:var(--muted);font-size:13px;margin-top:8px;
+  }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+    <div class="topbar">
+      <div class="player-chip">
+        <div class="symbol o">O</div>
+        <div style="color:var(--neon-o);font-weight:700;font-size:12px;">PLAYER</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="player-chip">
+        <div class="symbol x">X</div>
+        <div style="color:var(--neon-x);font-weight:700;font-size:12px;">COMPUTER</div>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board" id="board" aria-label="Tic Tac Toe board">
+        <!-- 9 cells -->
+        <div class="cell" data-index="0"><div class="mark"></div></div>
+        <div class="cell" data-index="1"><div class="mark"></div></div>
+        <div class="cell" data-index="2"><div class="mark"></div></div>
+        <div class="cell" data-index="3"><div class="mark"></div></div>
+        <div class="cell" data-index="4"><div class="mark"></div></div>
+        <div class="cell" data-index="5"><div class="mark"></div></div>
+        <div class="cell" data-index="6"><div class="mark"></div></div>
+        <div class="cell" data-index="7"><div class="mark"></div></div>
+        <div class="cell" data-index="8"><div class="mark"></div></div>
+
+        <!-- SVG overlay for win line -->
+        <svg class="win-line" id="winSvg" viewBox="0 0 100 100" preserveAspectRatio="none" style="display:none">
+          <path id="winPath" class="line-path" d="" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="status" id="statusText">Tap any square to play as O</div>
+
+    <div class="footer">
+      <button class="btn" id="restartBtn">Restart</button>
+      <button class="btn primary" id="startOverBtn">New Game</button>
+    </div>
+
+    <!-- start overlay -->
+    <div class="overlay" id="overlay">
+      <div class="start-card">
+        <div class="start-title">Start Game</div>
+        <div class="start-sub">Player <strong style="color:var(--neon-o)">O</strong> vs Computer <strong style="color:var(--neon-x)">X</strong></div>
+        <div style="margin-bottom:10px;color:var(--muted);font-size:13px;">Mobile friendly — tap to place O</div>
+        <button class="big-start" id="startBtn">START GAME</button>
+      </div>
+    </div>
+
+  </div>
+
+<script>
+/* Tic-tac-toe logic: single-file. Player = 'O', Computer = 'X' */
+
+const cells = Array.from(document.querySelectorAll('.cell'));
+const statusText = document.getElementById('statusText');
+const overlay = document.getElementById('overlay');
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const startOverBtn = document.getElementById('startOverBtn');
+const winSvg = document.getElementById('winSvg');
+const winPath = document.getElementById('winPath');
+
+let boardState = Array(9).fill(null); // 'O' or 'X' or null
+let currentPlayer = 'O';
+let running = false;
+let gameOver = false;
+
+// winning combos and corresponding svg path coords in percentage grid for the win line.
+// We'll use a 0..100 box: compute centers of cells for path endpoints
+const wins = [
+  {combo:[0,1,2], path: [10,17, 90,17]}, // top row
+  {combo:[3,4,5], path: [10,50, 90,50]}, // mid row
+  {combo:[6,7,8], path: [10,83, 90,83]}, // bottom row
+  {combo:[0,3,6], path: [17,10, 17,90]}, // left col
+  {combo:[1,4,7], path: [50,10, 50,90]}, // mid col
+  {combo:[2,5,8], path: [83,10, 83,90]}, // right col
+  {combo:[0,4,8], path: [12,12, 88,88]}, // diag \
+  {combo:[2,4,6], path: [88,12, 12,88]}  // diag /
+];
+
+// utility: draw O or X inside a cell using inline SVG
+function renderMark(cellEl, mark){
+  const container = cellEl.querySelector('.mark');
+  container.innerHTML = '';
+  if(!mark) return;
+  if(mark === 'O'){
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox','0 0 100 100'); svg.setAttribute('width','80%'); svg.setAttribute('height','80%');
+    svg.innerHTML = `<circle cx="50" cy="50" r="34"></circle>`;
+    container.className = 'mark o';
+    container.appendChild(svg);
+  } else {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox','0 0 100 100'); svg.setAttribute('width','80%'); svg.setAttribute('height','80%');
+    svg.innerHTML = `<line x1="22" y1="22" x2="78" y2="78"></line><line x1="78" y1="22" x2="22" y2="78"></line>`;
+    container.className = 'mark x';
+    container.appendChild(svg);
+  }
+}
+
+// update board visuals from boardState
+function renderBoard(){
+  boardState.forEach((v,i) => renderMark(cells[i], v));
+}
+
+// check for winner (returns {winner:'O'/'X', combo:[..]} or null)
+function checkWinner(state){
+  for(const w of wins){
+    const [a,b,c] = w.combo;
+    if(state[a] && state[a] === state[b] && state[a] === state[c]){
+      return {winner: state[a], combo: w.combo, path: w.path};
+    }
+  }
+  if(state.every(x => x)) return {winner: 'Draw'};
+  return null;
+}
+
+// show winning line
+function showWin(pathCoords){
+  // pathCoords is [x1,y1,x2,y2] (percent)
+  const [x1,y1,x2,y2] = pathCoords;
+  // convert to viewbox 0..100 coords, draw single line
+  winPath.setAttribute('d', `M ${x1} ${y1} L ${x2} ${y2}`);
+  winSvg.style.display = 'block';
+  // force reflow to re-run animation
+  winPath.style.strokeDashoffset = winPath.getTotalLength();
+  // restart animation
+  winPath.getBoundingClientRect();
+  winPath.style.animation = 'none';
+  setTimeout(()=>winPath.style.animation = '', 20);
+}
+
+// hide win
+function clearWin(){
+  winSvg.style.display = 'none';
+  winPath.setAttribute('d','');
+}
+
+// simple AI: try to win, block, take center, corner, else random
+function computeAiMove(state){
+  const ai = 'X', player='O';
+  // helper: find a move that makes `who` win
+  function findWinningMove(who){
+    for(let i=0;i<9;i++){
+      if(!state[i]){
+        const copy = state.slice(); copy[i]=who;
+        if(checkWinner(copy) && checkWinner(copy).winner === who) return i;
+      }
+    }
+    return -1;
+  }
+  // 1. win
+  let m = findWinningMove(ai);
+  if(m >= 0) return m;
+  // 2. block player
+  m = findWinningMove(player);
+  if(m >= 0) return m;
+  // 3. center
+  if(!state[4]) return 4;
+  // 4. corners preference
+  const corners = [0,2,6,8].filter(i => !state[i]);
+  if(corners.length) return corners[Math.floor(Math.random()*corners.length)];
+  // 5. sides
+  const sides = [1,3,5,7].filter(i => !state[i]);
+  if(sides.length) return sides[Math.floor(Math.random()*sides.length)];
+  // fallback
+  const empties = state.map((v,i)=>v?null:i).filter(x=>x!==null);
+  return empties.length ? empties[Math.floor(Math.random()*empties.length)] : -1;
+}
+
+// cell click handler (player move)
+function onCellClick(e){
+  if(!running || gameOver) return;
+  const idx = Number(e.currentTarget.dataset.index);
+  if(boardState[idx]) return; // occupied
+  placeMove(idx, 'O');
+  // after player's move, check game status
+  postMove();
+}
+
+function placeMove(idx, mark){
+  boardState[idx] = mark;
+  renderMark(cells[idx], mark);
+}
+
+// actions after a move (check win/draw, then if computer turn, make move)
+function postMove(){
+  const result = checkWinner(boardState);
+  if(result){
+    // win or draw
+    gameOver = true;
+    if(result.winner === 'Draw'){
+      statusText.textContent = "Match Draw!";
+      clearWin();
+    } else {
+      statusText.textContent = (result.winner === 'O') ? "You Win! 🎉" : "Computer Wins!";
+      // show winning line for winner
+      const winDef = wins.find(w => w.combo.join() === result.combo.join());
+      if(winDef){
+        showWin(winDef.path);
+      }
+    }
+    return;
+  }
+  // computer move after slight delay
+  running = false;
+  statusText.textContent = "Computer is thinking...";
+  setTimeout(()=>{
+    const aiMove = computeAiMove(boardState);
+    if(aiMove >= 0){
+      placeMove(aiMove, 'X');
+    }
+    running = true;
+    statusText.textContent = "Your turn — tap a square";
+    const result2 = checkWinner(boardState);
+    if(result2){
+      gameOver = true;
+      if(result2.winner === 'Draw'){ statusText.textContent = "Match Draw!"; clearWin(); }
+      else {
+        statusText.textContent = (result2.winner === 'O') ? "You Win! 🎉" : "Computer Wins!";
+        const winDef = wins.find(w => w.combo.join() === result2.combo.join());
+        if(winDef) showWin(winDef.path);
+      }
+    }
+  }, 480);
+}
+
+// reset game
+function resetBoard(){
+  boardState = Array(9).fill(null);
+  gameOver = false;
+  clearWin();
+  renderBoard();
+  statusText.textContent = "Your turn — tap a square";
+  running = true;
+}
+
+// on restart pressed
+restartBtn.addEventListener('click', ()=>{
+  resetBoard();
+});
+
+// new game (overlay)
+startOverBtn.addEventListener('click', ()=>{
+  overlay.classList.remove('hidden');
+  overlay.style.pointerEvents = 'auto';
+});
+
+// start button
+startBtn.addEventListener('click', ()=>{
+  overlay.classList.add('hidden');
+  overlay.style.pointerEvents = 'none';
+  resetBoard();
+});
+
+// attach click/touch handlers
+cells.forEach(c => {
+  c.addEventListener('click', onCellClick);
+  c.addEventListener('touchstart', (e)=>{ e.preventDefault(); onCellClick({ currentTarget: c }); }, {passive:false});
+});
+
+// initialize: show overlay and make non-running until start
+overlay.classList.remove('hidden');
+running = false;
+renderBoard();
+</script>
+</body>
+</html>
